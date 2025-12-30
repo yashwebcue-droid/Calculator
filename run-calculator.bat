@@ -1,0 +1,3 @@
+@echo off
+echo Starting Compound Interest Calculator...
+start "" "%~dp0standalone.html"

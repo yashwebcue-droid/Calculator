@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Calculator Tests</title>
+    <style>
+        body {
+            font-family: monospace;
+            background: #0f172a;
+            color: #f8fafc;
+            padding: 2rem;
+        }
+
+        .pass {
+            color: #4ade80;
+        }
+
+        .fail {
+            color: #f87171;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Tests</h1>
+    <div id="output"></div>
+    <script type="module">
+        import { calculateCompoundInterest } from './src/calculator.js';
+
+        const output = document.getElementById('output');
+        const log = (msg, type = '') => {
+            const div = document.createElement('div');
+            div.textContent = msg;
+            div.className = type;
+            output.appendChild(div);
+        };
+
+        const assert = (desc, actual, expected) => {
+            // Approx equality for floats
+            if (Math.abs(actual - expected) < 1.0) { // relaxed tolerance for daily simulation variances
+                log(`[PASS] ${desc}: Got ${actual}`, 'pass');
+            } else {
+                log(`[FAIL] ${desc}: Expected ${expected}, Got ${actual}`, 'fail');
+            }
+        };
+
+        // Test Case 1: Base Case (Unchanged)
+        const res1 = calculateCompoundInterest({
+            principal: 5000, rate: 5, years: 10, compoundFreq: 'annually', contribution: 0
+        });
+        assert('Base Case (Annual)', res1.futureValue, 8144.47);
+
+        // Test Case 2: Monthly Compounding
+        const res2 = calculateCompoundInterest({
+            principal: 5000, rate: 5, years: 10, compoundFreq: 'monthly', contribution: 0
+        });
+        assert('Monthly Compounding', res2.futureValue, 8235.05);
+
+        // Test Case 3: Advanced - Tax
+        // 5000, 5% annual, 1 year. Annual interest = 250.
+        // Tax 10% = 25. Net Interest = 225. FV = 5225.
+        const res3 = calculateCompoundInterest({
+            principal: 5000, rate: 5, years: 1, compoundFreq: 'annually', contribution: 0, taxRate: 10
+        });
+        assert('Tax on Interest', res3.futureValue, 5225.00);
+
+        // Test Case 4: Advanced - Inflation
+        // 5000, 0% interest, 1 year, 10% inflation.
+        // FV = 5000. Real Value = 5000 / 1.1 = 4545.45
+        // Inflation usually doesn't affect Balance Number, just "Real Value" helper.
+        const res4 = calculateCompoundInterest({
+            principal: 5000, rate: 0, years: 1, compoundFreq: 'annually', contribution: 0, inflationRate: 10
+        });
+        assert('Inflation Real Value', res4.yearlyBreakdown[0].realValue, 4545.45);
+
+        // Test Case 5: Withdrawal
+        // 5000 start. Withdraw 100/mo. Rate 0. 1 Year.
+        // End Balance = 5000 - 1200 = 3800.
+        // Timing: End.
+        const res5 = calculateCompoundInterest({
+            principal: 5000, rate: 0, years: 1, compoundFreq: 'monthly', contribution: 100, contributionFreq: 'monthly', contributionType: 'withdrawal'
+        });
+        assert('Withdrawals', res5.futureValue, 3800);
+
+        // Test Case 6: Annual Deposit Increase
+        // P=0, Contrib=1000/yr (start 0, end of year 1). Increase 10%.
+        // Year 1: +1000.
+        // Year 2: +1100.
+        // Total Principal: 2100. Rate 0.
+        const res6 = calculateCompoundInterest({
+            principal: 0, rate: 0, years: 2, compoundFreq: 'annually', contribution: 1000, contributionFreq: 'annually', annualIncrease: 10
+        });
+        assert('Annual Deposit Increase', res6.totalPrincipal, 2100);
+
+    </script>
+</body>
+
+</html>
